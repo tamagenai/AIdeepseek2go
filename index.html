@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>中国語 会話練習アプリ（第2号・分離版）</title>
+  <style>
+    body { font-family: 'Hiragino Sans', 'Meiryo', sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; background-color: #f0f2f5; color: #333; }
+    
+    #loginScreen { background: #fff; padding: 30px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; margin-top: 50px; }
+    #loginScreen h2 { color: #4a90d9; margin-top: 0; }
+    .key-input { width: 80%; padding: 12px; font-size: 18px; border: 2px solid #ccc; border-radius: 8px; margin: 20px 0; text-align: center; letter-spacing: 2px; }
+    .key-input:focus { border-color: #4a90d9; outline: none; }
+    .login-btn { background-color: #4a90d9; color: white; border: none; padding: 12px 30px; font-size: 18px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 80%; }
+    .login-btn:hover { background-color: #3570b0; }
+    .stripe-btn { background-color: #6772E5; color: white; border: none; padding: 12px 20px; font-size: 16px; border-radius: 8px; cursor: pointer; font-weight: bold; width: 80%; margin-top: 10px; }
+    .stripe-btn:hover { background-color: #5469d4; }
+
+    /* ★ヘッダーのレイアウト調整（スマホでも崩れないように flex-wrap を追加） */
+    .header-controls { background-color: #fff; padding: 15px; border-radius: 8px; margin-bottom: 15px; display: flex; flex-wrap: wrap; gap: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); align-items: center; }
+    .control-group { display: flex; align-items: center; gap: 5px; flex-grow: 1; min-width: 120px; }
+    .control-group label { font-weight: bold; font-size: 14px; white-space: nowrap; }
+    select { padding: 6px; font-size: 14px; border-radius: 5px; border: 1px solid #ccc; width: 100%; }
+    
+    .billing-link { font-size: 13px; color: #555; text-decoration: none; padding: 8px 12px; border: 1px solid #ddd; border-radius: 5px; background-color: #f8f9fa; white-space: nowrap; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 5px; }
+    .billing-link:hover { background-color: #e9ecef; color: #333; border-color: #ccc; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+    #chatBox { background-color: #fff; height: 400px; overflow-y: auto; padding: 20px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 10px; display: flex; flex-direction: column; gap: 15px; }
+    .message { max-width: 80%; padding: 12px 16px; border-radius: 20px; font-size: 18px; line-height: 1.4; position: relative; word-wrap: break-word; }
+    .msg-ai { background-color: #e4e6eb; color: #050505; align-self: flex-start; border-bottom-left-radius: 4px; }
+    .msg-user { background-color: #0084ff; color: #fff; align-self: flex-end; border-bottom-right-radius: 4px; }
+    .msg-speaker { font-size: 12px; color: #666; margin-bottom: 4px; display: flex; align-items: center; }
+    .msg-ai-wrapper { align-self: flex-start; max-width: 80%; }
+    .msg-user-wrapper { align-self: flex-end; max-width: 80%; text-align: right; }
+    
+    .clickable-bubble { cursor: pointer; transition: opacity 0.2s; }
+    .clickable-bubble:hover { opacity: 0.8; }
+    
+    .translate-btn { background: none; border: 1px solid #ccc; border-radius: 4px; color: #555; font-size: 11px; cursor: pointer; padding: 2px 6px; margin-left: 5px; font-weight: normal; transition: 0.2s; }
+    .translate-btn:hover { background-color: #e4e6eb; }
+    
+    .translation-box { background-color: #f8f9fa; border: 1px solid #e4e6eb; border-radius: 8px; padding: 10px; margin-top: 5px; font-size: 14px; color: #333; text-align: left; animation: fadeIn 0.3s; }
+    .translation-box .pinyin { color: #e67e22; margin-bottom: 4px; font-family: Arial, sans-serif; font-weight: bold; }
+    .translation-box .japanese { color: #555; }
+    
+    .suggestion-box { background-color: #f0f7ff; border: 1px solid #4a90d9; border-radius: 8px; padding: 10px; margin-top: 5px; font-size: 14px; text-align: left; animation: fadeIn 0.3s; }
+    .sugg-item { border-bottom: 1px dashed #ccc; padding: 8px 0; cursor: pointer; transition: background 0.2s; }
+    .sugg-item:last-child { border-bottom: none; }
+    .sugg-item:hover { background-color: #e1f0ff; }
+    .sugg-zh { font-weight: bold; color: #333; font-size: 16px; }
+    .sugg-py { color: #e67e22; font-size: 12px; font-family: Arial, sans-serif; }
+    .sugg-ja { color: #555; font-size: 12px; }
+    
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .input-area { display: flex; gap: 10px; align-items: flex-end; }
+    textarea { flex-grow: 1; height: 60px; padding: 10px; font-size: 16px; border: 1px solid #ccc; border-radius: 20px; resize: none; box-sizing: border-box; }
+    button { background-color: #0084ff; color: white; border: none; padding: 12px 20px; font-size: 16px; border-radius: 20px; cursor: pointer; font-weight: bold; }
+    button:hover { background-color: #0073e6; }
+    button:disabled { background-color: #ccc; cursor: not-allowed; }
+    .mic-btn { background-color: #e74c3c; border-radius: 50%; width: 50px; height: 50px; padding: 0; display: flex; justify-content: center; align-items: center; font-size: 20px; transition: all 0.3s ease; }
+    .mic-btn:hover { background-color: #c0392b; }
+    .recording { animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0% { background-color: #e74c3c; } 50% { background-color: #ff7675; } 100% { background-color: #e74c3c; } }
+    
+    .ask-btn { background-color: #27ae60; color: white; border: none; padding: 8px 15px; font-size: 14px; border-radius: 20px; cursor: pointer; margin-bottom: 10px; display: block; width: 100%; }
+    .ask-btn:hover { background-color: #219653; }
+
+    #historyArea { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    #historyContent { background: #f8f9fa; padding: 15px; border: 1px solid #ccc; border-radius: 5px; max-height: 300px; overflow-y: auto; white-space: pre-wrap; font-size: 14px; line-height: 1.6; margin-bottom: 15px; }
+    .copy-btn { background-color: #27ae60; width: 100%; margin-bottom: 10px; }
+    .copy-btn:hover { background-color: #219653; }
+    .next-btn { background-color: #f39c12; width: 100%; }
+    .next-btn:hover { background-color: #d68910; }
+    
+    #questionModal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+    .modal-content { background: #fff; padding: 20px; border-radius: 10px; width: 90%; max-width: 500px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+  </style>
+</head>
+<body>
+  
+  <div id="loginScreen">
+    <h2>🔒 アプリのロック解除</h2>
+    <p>ご利用にはライセンスキーが必要です。</p>
+    <input type="text" id="licenseKeyInput" class="key-input" placeholder="例: TEST-1234">
+    <button class="login-btn" id="loginBtn" onclick="login()">利用開始</button>
+    <hr style="margin: 30px 0; border: 0; border-top: 1px solid #eee;">
+    <p style="color: #666; font-size: 14px;">キーをお持ちでない方はこちら</p>
+    <a href="https://stripe.com/jp" target="_blank">
+      <button class="stripe-btn">💳 利用権を購入する</button>
+    </a>
+  </div>
+
+  <div id="appContainer" style="display:none;">
+    <h1 style="text-align: center; font-size: 24px;">🗣️ 中国語 会話練習アプリ</h1>
+    
+    <div class="header-controls">
+      <div class="control-group">
+        <label for="sheetSelect">📂 シート:</label>
+        <select id="sheetSelect" onchange="loadSheetData()">
+          <option value="">読込中...</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label for="themeSelect">📝 テーマ:</label>
+        <select id="themeSelect" onchange="startConversation()">
+          <option value="">選択してください</option>
+        </select>
+      </div>
+      <!-- ★文字種切り替えスイッチを追加 -->
+      <div class="control-group">
+        <label for="charTypeSelect">🔤 文字:</label>
+        <select id="charTypeSelect" onchange="changeCharType()">
+          <option value="simp">🇨🇳 簡体字</option>
+          <option value="trad">🇹🇼 繁体字</option>
+        </select>
+      </div>
+      <div style="margin-left: auto; display: flex; gap: 10px; align-items: center; width: 100%; justify-content: flex-end;">
+        <a href="https://billing.stripe.com/p/login/cNi3cnezc5JR7RgddZ1kA00" target="_blank" class="billing-link">⚙️ 契約管理</a>
+        <button onclick="logout()" style="background: none; border: none; color: #888; font-size: 12px; cursor: pointer; text-decoration: underline; padding: 0;">ログアウト</button>
+      </div>
+    </div>
+    
+    <div id="learningArea">
+      <div id="chatBox"></div>
+      
+      <button class="ask-btn" onclick="openQuestionModal()">🙋 先生に質問する（日本語OK）</button>
+      
+      <div style="font-size: 12px; color: #666; margin-bottom: 5px; text-align: right;">
+        ※吹き出しをクリックすると音声が流れます<br>
+        ※「结束」と送信すると会話を終了し、評価を表示します
+      </div>
+      <div class="input-area">
+        <button class="mic-btn" id="micBtn" onclick="startSpeechRecognition()" title="音声入力">🎤</button>
+        <textarea id="userAnswer" placeholder="中国語で返答を入力... (Enterで送信)"></textarea>
+        <button id="submitBtn" onclick="sendMessage()">送信</button>
+      </div>
+    </div>
+
+    <div id="historyArea" style="display:none;">
+      <h2 style="margin-top: 0;">📊 会話終了！学習記録</h2>
+      <div id="historyContent"></div>
+      <button class="copy-btn" onclick="copyHistory()">📋 記録をクリップボードにコピー</button>
+      <button class="next-btn" onclick="nextTheme()">🔄 次のテーマで会話を始める</button>
+    </div>
+  </div>
+  
+  <div id="questionModal">
+    <div class="modal-content">
+      <h3 style="margin-top: 0; color: #27ae60;">🙋 先生に質問する</h3>
+      <textarea id="questionInput" placeholder="中国語に関する質問を日本語で入力してください...&#10;例：「水族館」は中国語で何と言いますか？" style="height: 150px; margin-bottom: 10px; border-radius: 5px; resize: vertical;"></textarea>
+      <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+        <button onclick="closeQuestionModal()" style="background: #95a5a6; flex: 1; border-radius: 5px;">キャンセル</button>
+        <button id="sendQuestionBtn" onclick="sendQuestion()" style="background: #27ae60; flex: 1; border-radius: 5px;">質問する</button>
+      </div>
+      <div id="questionResultArea" style="display: none;">
+        <div id="questionAnswer" style="background: #f8f9fa; padding: 10px; border-radius: 5px; font-size: 14px; max-height: 200px; overflow-y: auto; margin-bottom: 10px; white-space: pre-wrap; border: 1px solid #ddd;"></div>
+        <button onclick="copyQuestionAnswer()" style="background: #4a90d9; width: 100%; padding: 8px; border-radius: 5px;">📋 回答をコピー</button>
+      </div>
+    </div>
+  </div>
+  
+  <script>
+    // ★★★ ここにそれぞれのGASのデプロイURLを貼り付けてください ★★★
+    const GAS_LICENSE_URL = 'https://script.google.com/macros/s/AKfycbwoxoHyqQxON2UkLFj8P9G3yWre9pCX3JIp_IPO6OQCW80bmsjf7URi5xABUO3AIwAz/exec'; 
+    const GAS_APP_URL = 'https://script.google.com/macros/s/AKfycbwsQxXvyvrR49enS0AMIL1EddOqLhiSnEZpgkEHTPw9bqTCG8lwZky2gzXWb6LToiJb/exec';         
+        
+    
+    let currentLicenseKey = localStorage.getItem('chineseAppLicenseKey') || '';
+    let currentSheetData = []; 
+    let currentIndex = 0;      
+    let apiHistory = []; 
+    let displayHistory = []; 
+    let isProcessing = false;
+
+    let speechRecognition = null;
+    let isRecording = false;
+    let originalText = '';
+
+    window.onload = function() {
+      if (currentLicenseKey) document.getElementById('licenseKeyInput').value = currentLicenseKey;
+      // ★保存された文字種設定があれば復元
+      const savedCharType = localStorage.getItem('chineseAppCharType');
+      if (savedCharType) document.getElementById('charTypeSelect').value = savedCharType;
+    };
+
+    // ★文字種が変更された時の処理
+    function changeCharType() {
+      localStorage.setItem('chineseAppCharType', document.getElementById('charTypeSelect').value);
+      // 文字種が変わったら、現在のテーマで会話をリセットしてやり直す
+      if (currentSheetData.length > 0) {
+        startConversation();
+      }
+    }
+
+    async function fetchFromLicenseGAS(payload) {
+      payload.licenseKey = currentLicenseKey;
+      // ★通信時に現在の文字種設定を必ず送る
+      payload.charType = document.getElementById('charTypeSelect').value;
+      
+      try {
+        const response = await fetch(GAS_LICENSE_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) });
+        const data = await response.json();
+        if (data.error) {
+          alert(data.error);
+          if (data.error.includes("無効") || data.error.includes("見つかりません")) logout();
+          return null;
+        }
+        return data;
+      } catch (error) {
+        alert('ライセンスサーバーとの通信エラー: ' + error.message);
+        return null;
+      }
+    }
+
+    async function fetchFromAppGAS(payload) {
+      try {
+        const response = await fetch(GAS_APP_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(payload) });
+        const data = await response.json();
+        if (data.error) throw new Error(data.error);
+        return data;
+      } catch (error) {
+        alert('アプリサーバーとの通信エラー: ' + error.message);
+        return null;
+      }
+    }
+    
+    async function login() {
+      const keyInput = document.getElementById('licenseKeyInput').value.trim();
+      if (!keyInput) return alert('ライセンスキーを入力してください。');
+      const btn = document.getElementById('loginBtn');
+      btn.textContent = '認証中...'; btn.disabled = true;
+      currentLicenseKey = keyInput;
+      const data = await fetchFromLicenseGAS({ action: 'verifyLicense' });
+      btn.textContent = '利用開始'; btn.disabled = false;
+      if (data && data.valid) {
+        localStorage.setItem('chineseAppLicenseKey', keyInput);
+        document.getElementById('loginScreen').style.display = 'none';
+        document.getElementById('appContainer').style.display = 'block';
+        initializeApp();
+      } else {
+        currentLicenseKey = '';
+      }
+    }
+
+    function logout() {
+      currentLicenseKey = '';
+      localStorage.removeItem('chineseAppLicenseKey');
+      document.getElementById('licenseKeyInput').value = '';
+      document.getElementById('appContainer').style.display = 'none';
+      document.getElementById('loginScreen').style.display = 'block';
+    }
+
+    async function initializeApp() {
+      const data = await fetchFromAppGAS({ action: 'getSheets' });
+      if (data && data.sheets) {
+        const select = document.getElementById('sheetSelect');
+        select.innerHTML = '';
+        data.sheets.forEach(sheet => {
+          const option = document.createElement('option');
+          option.value = sheet; option.textContent = sheet;
+          select.appendChild(option);
+        });
+        if(data.sheets.length > 0) await loadSheetData();
+      }
+      document.getElementById('userAnswer').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          if (!isProcessing) sendMessage();
+        }
+      });
+    }
+    
+    async function loadSheetData() {
+      const sheetName = document.getElementById('sheetSelect').value;
+      if (!sheetName) return;
+      const themeSelect = document.getElementById('themeSelect');
+      themeSelect.innerHTML = '<option value="">データ読み込み中...</option>';
+      const data = await fetchFromAppGAS({ action: 'getSheetData', sheetName: sheetName });
+      if (data && data.data && data.data.length > 0) {
+        currentSheetData = data.data;
+        themeSelect.innerHTML = '';
+        currentSheetData.forEach((item, index) => {
+          const option = document.createElement('option');
+          option.value = index; option.textContent = `Q${index + 1}. ${item.chinese}`;
+          themeSelect.appendChild(option);
+        });
+        startConversation();
+      } else {
+        themeSelect.innerHTML = '<option value="">データがありません</option>';
+        alert('このシートにはデータがありません');
+      }
+    }
+
+    function nextTheme() {
+      const themeSelect = document.getElementById('themeSelect');
+      currentIndex++;
+      if (currentIndex >= currentSheetData.length) {
+        alert('このシートの最後のテーマまで終わりました！最初に戻ります。');
+        currentIndex = 0;
+      }
+      themeSelect.value = currentIndex;
+      startConversation();
+    }
+
+    // ★非同期処理（async）に変更し、最初の質問文を変換してから表示するようにしました
+    async function startConversation() {
+      const themeSelect = document.getElementById('themeSelect');
+      if (!themeSelect.value) return;
+      currentIndex = parseInt(themeSelect.value, 10);
+      
+      document.getElementById('learningArea').style.display = 'block';
+      document.getElementById('historyArea').style.display = 'none';
+      document.getElementById('userAnswer').value = '';
+      
+      let firstQuestion = currentSheetData[currentIndex].chinese;
+      
+      // 変換中のローディング表示
+      const chatBox = document.getElementById('chatBox');
+      chatBox.innerHTML = '<div style="text-align:center; color:#666; margin-top:20px;">🔄 文字を変換中...</div>';
+      
+      // ★ライセンス管理GASに「最初の質問文を指定した文字種に変換して」と依頼
+      const data = await fetchFromLicenseGAS({ action: 'convertCharType', text: firstQuestion });
+      if (data && data.convertedText) {
+        firstQuestion = data.convertedText;
+      }
+      
+      apiHistory = [{ role: 'assistant', content: firstQuestion }];
+      displayHistory = [{ speaker: 'AI', text: firstQuestion }];
+      
+      renderChat();
+      speakChinese(firstQuestion);
+    }
+
+    function renderChat() {
+      const chatBox = document.getElementById('chatBox');
+      chatBox.innerHTML = '';
+      displayHistory.forEach(msg => {
+        const wrapper = document.createElement('div');
+        const speakerLabel = document.createElement('div');
+        const bubble = document.createElement('div');
+        speakerLabel.className = 'msg-speaker';
+        bubble.className = 'message clickable-bubble'; 
+        bubble.title = "クリックして音声を聞く";
+        
+        if (msg.speaker === 'AI') {
+          wrapper.className = 'msg-ai-wrapper';
+          speakerLabel.textContent = '🤖 AI先生';
+          
+          const translateBtn = document.createElement('button');
+          translateBtn.textContent = '❓ 翻訳';
+          translateBtn.className = 'translate-btn';
+          translateBtn.onclick = function(e) { e.stopPropagation(); toggleTranslation(msg.text, wrapper, translateBtn); };
+          speakerLabel.appendChild(translateBtn);
+          
+          const suggestBtn = document.createElement('button');
+          suggestBtn.textContent = '💡 返答案';
+          suggestBtn.className = 'translate-btn';
+          suggestBtn.onclick = function(e) { e.stopPropagation(); toggleSuggestion(wrapper, suggestBtn); };
+          speakerLabel.appendChild(suggestBtn);
+          
+          bubble.className += ' msg-ai';
+        } else {
+          wrapper.className = 'msg-user-wrapper';
+          speakerLabel.textContent = '👤 あなた';
+          bubble.className += ' msg-user';
+        }
+        
+        bubble.textContent = msg.text;
+        bubble.onclick = function() { speakChinese(msg.text); };
+        wrapper.appendChild(speakerLabel);
+        wrapper.appendChild(bubble);
+        chatBox.appendChild(wrapper);
+      });
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    async function toggleTranslation(text, wrapper, btn) {
+      let transDiv = wrapper.querySelector('.translation-box');
+      if (transDiv) { transDiv.style.display = transDiv.style.display === 'none' ? 'block' : 'none'; return; }
+      btn.textContent = '⏳...'; btn.disabled = true;
+      const data = await fetchFromLicenseGAS({ action: 'translateText', text: text });
+      btn.textContent = '❓ 翻訳'; btn.disabled = false;
+      if (data && data.translation) {
+        try {
+          const transData = JSON.parse(data.translation);
+          transDiv = document.createElement('div');
+          transDiv.className = 'translation-box';
+          transDiv.innerHTML = `<div class="pinyin">${transData.pinyin}</div><div class="japanese">${transData.japanese}</div>`;
+          wrapper.appendChild(transDiv);
+          document.getElementById('chatBox').scrollTop = document.getElementById('chatBox').scrollHeight;
+        } catch (e) { alert('翻訳データの解析に失敗しました。'); }
+      }
+    }
+
+    async function toggleSuggestion(wrapper, btn) {
+      let suggDiv = wrapper.querySelector('.suggestion-box');
+      if (suggDiv) { suggDiv.style.display = suggDiv.style.display === 'none' ? 'block' : 'none'; return; }
+      btn.textContent = '⏳ 考え中...'; btn.disabled = true;
+      const data = await fetchFromLicenseGAS({ action: 'suggestReply', history: apiHistory });
+      btn.textContent = '💡 返答案'; btn.disabled = false;
+      if (data && data.suggestions) {
+        try {
+          const suggData = JSON.parse(data.suggestions);
+          suggDiv = document.createElement('div');
+          suggDiv.className = 'suggestion-box';
+          let html = '<div style="font-size:12px; color:#666; margin-bottom:5px;">こんな風に返してみては？（クリックで入力欄にコピー）</div>';
+          suggData.suggestions.forEach(s => {
+            html += `<div class="sugg-item" onclick="useSuggestion('${s.chinese}')">
+                       <div class="sugg-zh">${s.chinese}</div>
+                       <div class="sugg-py">${s.pinyin}</div>
+                       <div class="sugg-ja">${s.japanese}</div>
+                     </div>`;
+          });
+          suggDiv.innerHTML = html;
+          wrapper.appendChild(suggDiv);
+          document.getElementById('chatBox').scrollTop = document.getElementById('chatBox').scrollHeight;
+        } catch (e) { alert('返答案の解析に失敗しました。'); }
+      }
+    }
+    
+    function useSuggestion(text) {
+      document.getElementById('userAnswer').value = text;
+      document.getElementById('userAnswer').focus();
+    }
+
+    function openQuestionModal() {
+      document.getElementById('questionModal').style.display = 'flex';
+      document.getElementById('questionInput').value = '';
+      document.getElementById('questionResultArea').style.display = 'none';
+      document.getElementById('questionInput').focus();
+    }
+    function closeQuestionModal() {
+      document.getElementById('questionModal').style.display = 'none';
+    }
+    async function sendQuestion() {
+      const q = document.getElementById('questionInput').value.trim();
+      if (!q) return alert('質問を入力してください。');
+      const btn = document.getElementById('sendQuestionBtn');
+      btn.textContent = '回答を待っています...'; btn.disabled = true;
+      const data = await fetchFromLicenseGAS({ action: 'askQuestion', question: q });
+      btn.textContent = '質問する'; btn.disabled = false;
+      if (data && data.answer) {
+        document.getElementById('questionResultArea').style.display = 'block';
+        document.getElementById('questionAnswer').textContent = data.answer;
+      }
+    }
+    function copyQuestionAnswer() {
+      const text = document.getElementById('questionAnswer').textContent;
+      navigator.clipboard.writeText(text).then(() => alert('📋 回答をクリップボードにコピーしました！')).catch(err => alert('コピーに失敗しました: ' + err));
+    }
+
+    async function sendMessage() {
+      const text = document.getElementById('userAnswer').value.trim();
+      if (!text) return;
+      document.getElementById('userAnswer').value = '';
+      displayHistory.push({ speaker: 'You', text: text });
+      renderChat();
+      speakChinese(text);
+      if (text === '结束') { await finishConversation(); return; }
+      
+      apiHistory.push({ role: 'user', content: text });
+      isProcessing = true;
+      document.getElementById('submitBtn').disabled = true; document.getElementById('submitBtn').textContent = '...';
+      
+      const data = await fetchFromLicenseGAS({ action: 'chatReply', history: apiHistory });
+      if (data && data.reply) {
+        const reply = data.reply;
+        apiHistory.push({ role: 'assistant', content: reply });
+        displayHistory.push({ speaker: 'AI', text: reply });
+        renderChat();
+        speakChinese(reply);
+      }
+      isProcessing = false;
+      document.getElementById('submitBtn').disabled = false; document.getElementById('submitBtn').textContent = '送信';
+      document.getElementById('userAnswer').focus();
+    }
+
+    async function finishConversation() {
+      isProcessing = true;
+      document.getElementById('submitBtn').disabled = true; document.getElementById('submitBtn').textContent = '評価中...';
+      const data = await fetchFromLicenseGAS({ action: 'evaluateConversation', history: apiHistory });
+      if (data && data.feedback) showHistoryScreen(data.feedback);
+      isProcessing = false;
+      document.getElementById('submitBtn').disabled = false; document.getElementById('submitBtn').textContent = '送信';
+    }
+
+    function showHistoryScreen(feedback) {
+      document.getElementById('learningArea').style.display = 'none';
+      document.getElementById('historyArea').style.display = 'block';
+      const contentDiv = document.getElementById('historyContent');
+      let html = '<strong>【会話履歴】</strong><br><br>';
+      displayHistory.forEach(msg => {
+        const icon = msg.speaker === 'AI' ? '🤖' : '👤';
+        html += `${icon} ${msg.speaker === 'AI' ? 'AI' : 'あなた'}: ${msg.text}<br>`;
+      });
+      html += '<br><hr><br><strong>【AI先生からの評価】</strong><br><br>';
+      html += feedback.replace(/\n/g, '<br>');
+      contentDiv.innerHTML = html;
+    }
+
+    function copyHistory() {
+      const contentDiv = document.getElementById('historyContent');
+      let text = contentDiv.innerText || contentDiv.textContent;
+      navigator.clipboard.writeText(text).then(() => alert('📋 学習記録をクリップボードにコピーしました！')).catch(err => alert('コピーに失敗しました: ' + err));
+    }
+
+    // ★音声読み上げの言語を文字種によって切り替える
+    function speakChinese(text) {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      const charType = document.getElementById('charTypeSelect').value;
+      utterance.lang = charType === 'trad' ? 'zh-TW' : 'zh-CN';
+      utterance.rate = 0.8;
+      window.speechSynthesis.speak(utterance);
+    }
+    
+    // ★音声認識の言語を文字種によって切り替える
+    function startSpeechRecognition() {
+      if (!('webkitSpeechRecognition' in window)) return alert('お使いのブラウザは音声入力に対応していません。');
+      
+      const micBtn = document.getElementById('micBtn');
+      const answerArea = document.getElementById('userAnswer');
+      
+      if (isRecording) {
+        if (speechRecognition) speechRecognition.stop();
+        return;
+      }
+
+      speechRecognition = new webkitSpeechRecognition();
+      const charType = document.getElementById('charTypeSelect').value;
+      speechRecognition.lang = charType === 'trad' ? 'zh-TW' : 'zh-CN';
+      speechRecognition.continuous = true;
+      speechRecognition.interimResults = true;
+      
+      speechRecognition.onstart = function() {
+        isRecording = true;
+        micBtn.classList.add('recording');
+        micBtn.innerHTML = '⏹️';
+        micBtn.style.borderRadius = '10px';
+        answerArea.placeholder = '🔴 録音中... 話し終わったら停止ボタン（⏹️）を押してください';
+        originalText = answerArea.value; 
+      };
+
+      speechRecognition.onresult = function(event) {
+        let finalTranscript = '';
+        let interimTranscript = '';
+        for (let i = 0; i < event.results.length; ++i) {
+          if (event.results[i].isFinal) {
+            finalTranscript += event.results[i][0].transcript;
+          } else {
+            interimTranscript += event.results[i][0].transcript;
+          }
+        }
+        answerArea.value = originalText + finalTranscript + interimTranscript;
+      };
+
+      speechRecognition.onerror = function(event) { 
+        console.error('音声認識エラー: ' + event.error); 
+        stopRecordingUI();
+      };
+
+      speechRecognition.onend = function() { 
+        stopRecordingUI(); 
+      };
+
+      function stopRecordingUI() {
+        isRecording = false;
+        micBtn.classList.remove('recording');
+        micBtn.innerHTML = '🎤';
+        micBtn.style.borderRadius = '50%';
+        answerArea.placeholder = '中国語で返答を入力... (Enterで送信)';
+      }
+
+      speechRecognition.start();
+    }
+  </script>
+</body>
+</html>
